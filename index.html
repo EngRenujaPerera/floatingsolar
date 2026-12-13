@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Engineering a 3.4 kW Floating Solar Power Plant | Research & Implementation</title>
+  
+  <!-- Fonts: Serif for editorial body (Medium style) & Sans-Serif for interface -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charter:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+
+  <!-- MathJax Configuration for LaTeX Formula Rendering -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+  </script>
+
+  <style>
+    :root {
+      --font-body: 'Merriweather', Georgia, serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --color-text-main: #242424;
+      --color-text-muted: #6B6B6B;
+      --color-accent: #1A8917;
+      --color-accent-blue: #0F52BA;
+      --color-bg: #FFFFFF;
+      --color-bg-alt: #F9F9F9;
+      --color-border: #E6E6E6;
+      --card-radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--color-bg);
+      color: var(--color-text-main);
+      font-family: var(--font-body);
+      font-size: 19px;
+      line-height: 1.8;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Reading Progress Bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: var(--color-accent);
+      width: 0%;
+      z-index: 999;
+      transition: width 0.1s ease-out;
+    }
+
+    /* Normal Scrolling Header */
+    header {
+      border-bottom: 1px solid var(--color-border);
+      padding: 18px 24px;
+      background: #FFFFFF;
+      width: 100%;
+    }
+    .nav-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-ui);
+    }
+    .nav-brand {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--color-text-main);
+      text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+    .nav-brand span {
+      color: var(--color-accent);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .nav-meta {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      font-weight: 500;
+    }
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--color-accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 20px;
+      transition: background-color 0.2s ease;
+      font-family: var(--font-ui);
+    }
+    .btn-download:hover {
+      background-color: #147212;
+    }
+
+    /* Container layout */
+    .article-wrap {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 40px 20px 80px 20px;
+    }
+
+    /* Editorial Headline */
+    .article-header {
+      margin-bottom: 40px;
+    }
+    .topic-tag {
+      font-family: var(--font-ui);
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-accent-blue);
+      letter-spacing: 1px;
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-family: var(--font-ui);
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #121212;
+      letter-spacing: -1.2px;
+      margin-bottom: 16px;
+    }
+    .subtitle {
+      font-family: var(--font-ui);
+      font-size: 21px;
+      color: var(--color-text-muted);
+      line-height: 1.45;
+      font-weight: 400;
+      margin-bottom: 24px;
+    }
+
+    /* Byline / Author Area with Download Button */
+    .byline-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-border);
+      font-family: var(--font-ui);
+    }
+    .byline-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .byline-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #E0E7FF;
+      color: var(--color-accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .byline-info div:first-child {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text-main);
+    }
+    .byline-info div:last-child {
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+
+    /* Article Content Styles */
+    h2 {
+      font-family: var(--font-ui);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      margin: 48px 0 16px 0;
+      color: #191919;
+    }
+    h3 {
+      font-family: var(--font-ui);
+      font-size: 21px;
+      font-weight: 600;
+      margin: 32px 0 12px 0;
+      color: #242424;
+    }
+    p {
+      margin-bottom: 24px;
+    }
+    ul, ol {
+      margin: 0 0 24px 28px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+
+    /* Highlight quotes / Callouts */
+    blockquote {
+      border-left: 3px solid var(--color-text-main);
+      padding: 10px 0 10px 24px;
+      margin: 32px 0;
+      font-style: italic;
+      color: #333;
+      font-size: 20px;
+      line-height: 1.6;
+    }
+
+    /* Stat Cards / Metric Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin: 32px 0;
+      font-family: var(--font-ui);
+    }
+    .metric-card {
+      background: var(--color-bg-alt);
+      border: 1px solid var(--color-border);
+      border-radius: var(--card-radius);
+      padding: 20px;
+    }
+    .metric-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--color-accent-blue);
+      margin-bottom: 4px;
+    }
+    .metric-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--color-text-muted);
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: #777;
+      margin-top: 6px;
+    }
+
+    /* Figure Box / Image Placeholders */
+    figure {
+      margin: 40px 0;
+    }
+    .figure-container {
+      background: #F2F4F7;
+      border: 1px dashed #B8C2CC;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      text-align: center;
+      padding: 24px;
+    }
+    .figure-container img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .img-upload-prompt {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-accent-blue);
+      background: #FFFFFF;
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin-top: 12px;
+      font-weight: 600;
+      border: 1px solid #D0D5DD;
+    }
+    figcaption {
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      color: var(--color-text-muted);
+      text-align: center;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+    figcaption strong {
+      color: var(--color-text-main);
+    }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      margin: 32px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-ui);
+      font-size: 14.5px;
+      text-align: left;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    th {
+      font-weight: 600;
+      background: var(--color-bg-alt);
+      color: #333;
+    }
+
+    /* Team & Contributors Lineage */
+    .team-section {
+      background: var(--color-bg-alt);
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      padding: 36px 28px;
+      margin: 54px 0;
+      font-family: var(--font-ui);
+    }
+    .team-section h3 {
+      font-size: 17px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #444;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #E0E0E0;
+      padding-bottom: 8px;
+    }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .member-card {
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--card-radius);
+      padding: 16px 12px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .member-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+    .member-photo {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #ECEFF1;
+      margin: 0 auto 10px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #607D8B;
+      border: 2px solid #FFF;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+      object-fit: cover;
+    }
+    .member-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #222;
+      line-height: 1.3;
+    }
+
+    /* References */
+    .references-list {
+      font-size: 13.5px;
+      font-family: var(--font-ui);
+      color: var(--color-text-muted);
+      line-height: 1.6;
+    }
+    .references-list li {
+      margin-bottom: 12px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--color-border);
+      padding: 40px 20px;
+      text-align: center;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Reading Bar -->
+  <div id="progress-bar"></div>
+
+  <!-- Header Nav (Naturally Scrolls with the Page) -->
+  <header>
+    <div class="nav-container">
+      <a href="#" class="nav-brand">UoJ <span>Engineering</span></a>
+      <div class="nav-actions">
+        <div class="nav-meta">Faculty of Engineering • Kilinochchi</div>
+        <a href="FLOATING SOLAR IMPLEMENTATION IN UNIVERSITY OF JAFFNA.pdf" download class="btn-download">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download PDF
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Article Body -->
+  <main class="article-wrap">
+    
+    <!-- Title & Metadata -->
+    <header class="article-header">
+      <span class="topic-tag">Renewable Energy Systems • Applied Research</span>
+      <h1>Design and Implementation of a 3.4 kW Floating Solar Power Plant</h1>
+      <p class="subtitle">Overcoming fabrication limitations on small water bodies through local steel framing, HDPE flotation, and non-drillable clamp mechanics.</p>
+      
+      <div class="byline-card">
+        <div class="byline-left">
+          <div class="byline-avatar">RP</div>
+          <div class="byline-info">
+            <div>Renuja Perera & Technical Project Team</div>
+            <div>Dept. of Electrical and Electronic Engineering • 8 min read • Published Oct 2026</div>
+          </div>
+        </div>
+        <a href="FLOATING SOLAR IMPLEMENTATION IN UNIVERSITY OF JAFFNA.pdf" download class="btn-download">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download Full Paper (PDF)
+        </a>
+      </div>
+    </header>
+
+    <!-- Abstract -->
+    <section>
+      <h2>Abstract</h2>
+      <p>This paper presents the design and implementation of a $3.384\text{ kWp}$ grid-connected floating photovoltaic (FPV) plant tailored for small water bodies in Sri Lanka. While floating solar offers substantial cooling advantages and land conservation, standard custom-moulded aluminium framing systems remain cost-prohibitive and unviable without specialized local manufacturing.</p>
+      <p>To overcome this, a low-cost, locally fabricated structural alternative was constructed using galvanized iron (GI) box bars supported on High-Density Polyethylene (HDPE) pipe floats. The design systematically addresses three critical implementation problems: the replacement of aluminium with local GI steel, the prevention of structural sagging via a third central float, and the secure interlocking of steel framing to non-drillable HDPE floats using elastomer-gasketed clamp collars. A rigorous static buoyancy analysis confirms a safety factor of $1.95$, while generation forecasts indicate approximately $13.5\text{ kWh}$ daily yield feeding a $5\text{ kW}$ three-phase inverter.</p>
+    </section>
+
+    <!-- Project Objectives -->
+    <section>
+      <h2>Project Objectives</h2>
+      <p>The primary mandate of this implementation project was to construct an autonomous, cost-effective demonstration unit that provides a blueprint for agricultural reservoirs, university retention ponds, and irrigation tanks across tropical regions:</p>
+      <ul>
+        <li><strong>Structural Democratization:</strong> Eliminate dependencies on expensive, imported extruded aluminium by utilizing readily available galvanized steel box bars.</li>
+        <li><strong>Buoyancy Integrity:</strong> Develop a secure, vibration-damping mechanical clamp mechanism that fastens heavy framework without compromising pipe hermeticity.</li>
+        <li><strong>Sag & Load Balancing:</strong> Reconfigure pontoon geometry to eliminate midpoint structural deflection under sustained operational loads.</li>
+        <li><strong>Grid Integration & Thermal Analysis:</strong> Evaluate electrical generation performance, water-induced cooling gains, and routine operational maintenance requirements on campus waters.</li>
+      </ul>
+    </section>
+
+    <!-- Key Performance Highlights -->
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-value">3.384 kWp</div>
+        <div class="metric-label">Installed Capacity</div>
+        <div class="metric-sub">$6 \times 564\text{ W}$ Monocrystalline Modules</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">1.95 FoS</div>
+        <div class="metric-label">Safety Factor</div>
+        <div class="metric-sub">$41\%$ displacement under $780\text{ kg}$ load</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">13.5 kWh</div>
+        <div class="metric-label">Daily Yield</div>
+        <div class="metric-sub">$\approx 406\text{ kWh/month}$ generation</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">11.2°</div>
+        <div class="metric-label">Fixed Tilt Angle</div>
+        <div class="metric-sub">Optimized for $9.5^\circ\text{N}$ latitude & runoff</div>
+      </div>
+    </div>
+
+    <!-- Section: Site & Electrical Design -->
+    <section>
+      <h2>Site Selection & Electrical Architecture</h2>
+      <p>The installation is located on an open retention pond within the university campus in Northern Sri Lanka (around $9.4^\circ\text{N}$ to $9.6^\circ\text{N}$ latitude). A tilt angle of <strong>$11.2^\circ$</strong> was specifically chosen to balance three critical design criteria:</p>
+      <ol>
+        <li><strong>Latitude Alignment:</strong> Matches the local tropical sun trajectory to maximize annual solar irradiance capture.</li>
+        <li><strong>Rain Drainage & Self-Cleaning:</strong> Tilts above $10^\circ$ prevent rainwater pooling, bird dropping accumulation, and dust caking without active manual washing.</li>
+        <li><strong>Aerodynamic Aerofoil Dampening:</strong> Shallow tilts minimize wind uplift and overturning moments created by uninterrupted gusts across open water surfaces.</li>
+      </ol>
+
+      <!-- Figure 1: Interactive Location Map -->
+      <figure>
+        <div style="width: 100%; border-radius: var(--card-radius); overflow: hidden; border: 1px solid var(--color-border); box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+          <iframe 
+            src="https://maps.google.com/maps?q=9.324200,80.407789&z=17&output=embed" 
+            width="100%" 
+            height="360" 
+            style="border:0; display: block;" 
+            allowfullscreen="" 
+            loading="lazy" 
+            referrerpolicy="no-referrer-when-downgrade">
+          </iframe>
+          <div style="background: var(--color-bg-alt); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-border); font-family: var(--font-ui); flex-wrap: wrap; gap: 8px;">
+            <span style="font-size: 13.5px; color: var(--color-text-main); font-weight: 600;">
+              📍 Installation Pond — Faculty of Engineering, University of Jaffna
+            </span>
+            <a href="https://maps.app.goo.gl/FGeNbwwqKo7JcCZ97" target="_blank" rel="noopener noreferrer" class="btn-download" style="padding: 5px 12px; font-size: 12px;">
+              Open in Google Maps ↗
+            </a>
+          </div>
+        </div>
+        <figcaption><strong>Figure 1.</strong> Geospatial location of the floating solar installation site on the campus retention pond.</figcaption>
+      </figure>
+
+      <p>The array comprises six $564\text{ W}$ solar PV modules wired in a single series string, connected directly to a three-phase Huawei SUN2000-5KTL-M1 grid-tied inverter. The predicted daily energy generation is evaluated through:</p>
+      $$E_{d} = P_{\text{STC}} \cdot H \cdot \text{PR}$$
+      <p>Assuming a daily peak-sun-hour equivalent $H = 5.0\text{ kWh/m}^2/\text{day}$ and a performance ratio $\text{PR} = 0.80$, the expected yield is $E_d \approx 13.5\text{ kWh/day}$ ($\approx 406\text{ kWh/month}$). At an assumed baseline tariff of $\text{LKR } 19.15/\text{kWh}$, this corresponds to approximately $\text{LKR } 7,800$ per month in campus electrical savings.</p>
+
+      <!-- Figure 2 -->
+      <figure>
+        <div class="figure-container">
+          <!-- REPLACE WITH: <img src="images/fig2-electrical-model.png" alt="Electrical Simulation Model"> -->
+          <img src="images/fig2-electrical-model.png" alt="Electrical Simulation Model">
+        </div>
+        <figcaption><strong>Figure 2.</strong> Comprehensive electrical model of the floating PV array and grid-tied interface.</figcaption>
+      </figure>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Electrical Parameter</th>
+              <th>Specified Design Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Total Array Capacity ($P_{\text{STC}}$)</td><td>$3.384\text{ kWp}$ ($6 \times 564\text{ W}$)</td></tr>
+            <tr><td>Module Voltage Rating ($V_{\text{mp}}$)</td><td>$46.55\text{ V}$</td></tr>
+            <tr><td>Module Current Rating ($I_{\text{mp}}$)</td><td>$11.13\text{ A}$</td></tr>
+            <tr><td>Total String Voltage ($6 \times 46.55\text{ V}$)</td><td>$279.3\text{ V}$</td></tr>
+            <tr><td>Inverter Model & Capacity</td><td>Huawei SUN2000-5KTL-M1 ($5\text{ kW}$ Three-Phase)</td></tr>
+            <tr><td>DC-to-AC Sizing Ratio</td><td>$0.68$</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section: Structural Overhaul -->
+    <section>
+      <h2>Structural Engineering & Practical Solutions</h2>
+      <p>The transition from a theoretical laboratory concept to a surviving aquatic structure required overcoming three critical physical hurdles:</p>
+
+      <h3>1. Replacing Unavailable Aluminium Casts</h3>
+      <p>The initial concept specified custom extruded aluminium brackets. Because specialized aluminium die facilities were locally absent and cost-prohibitive, the framing was converted to galvanized iron (GI) box bars. Each module holder features a $120\text{ cm}$ inclined rail elevated on $12\text{ cm}$ and $32\text{ cm}$ vertical stanchions, precisely establishing the required $11.2^\circ$ tilt.</p>
+
+      <!-- Figure 3 & 4 Comparison -->
+      <figure>
+        <div class="figure-container">
+          <!-- REPLACE WITH: <img src="images/fig4-gi-boxbar-holder.png" alt="Holder Redesign"> -->
+          <img src="images/fig3.png" alt="Holder Redesign">
+        <figcaption><strong>Figures 3 </strong> Previous Mechanical transition from unfeasible custom aluminium moulds.</figcaption>
+           <img src="images/fig4.png" alt="Holder Redesign">
+           <figcaption><strong>Figures 4.</strong>  New Mechanical transition from locally fabricated GI box-bar holders.</figcaption>
+      </figure>
+
+      <h3>2. Sag Mitigation via Third Pontoon</h3>
+      <p>In the original 2-pontoon design, HDPE pipes were spaced $3.20\text{ m}$ apart. Structural load checks revealed that center-span module dead-weight would induce significant frame sagging and stress concentrations. A third, identical HDPE pipe was introduced along the central longitudinal axis, redistributing weight uniformly across three buoyant support lines.</p>
+
+      <!-- Figure 5 -->
+      <figure>
+        <div class="figure-container">
+          <!-- REPLACE WITH: <img src="images/fig5-twopipe-chassis.png" alt="Two pipe previous layout"> -->
+          <img src="images/fig5.png" alt="Two pipe previous layout">
+        <figcaption><strong>Figure 5.</strong> The preliminary 2-pipe chassis which exhibited center deflection prior to adding the third float.</figcaption>
+      </figure>
+
+      <h3>3. Non-Penetrative Clamp-Collar Interlocking</h3>
+      <p>Because drilling into HDPE pipes permanently ruins their sealed buoyancy, fasteners could not puncture the hulls. A heavy-duty split-collar mechanism based on the C-clamp principle was fabricated. High-tensile bolts exert uniform radial clamping force around the pipe circumference. Elastomer rubber gaskets placed between the steel clamps and HDPE exterior absorb vibration, provide thermal expansion relief, and prevent puncture abrasions.</p>
+    </section>
+
+    <!-- Buoyancy Analysis -->
+    <section>
+      <h2>Buoyancy & Hydrostatic Safety Analysis</h2>
+      <p>Static checks ensure that the maximum dead weight does not exceed the conservative $80\%$ pipe volume submergence threshold ($V_{\text{eff}} = 0.8 \cdot V_{\text{tot}}$). For $n = 3$ pipes of outer diameter $d = 0.355\text{ m}$ and length $L = 6.4\text{ m}$:</p>
+      
+      $$V_{\text{tot}} = n \pi \left(\frac{d}{2}\right)^2 L = 3 \pi \left(\frac{0.355}{2}\right)^2 (6.4) = 1.9004\text{ m}^3$$
+      $$V_{\text{eff}} = 0.8 \cdot V_{\text{tot}} = 1.5203\text{ m}^3$$
+
+      <p>With water density $\rho_w = 1000\text{ kg/m}^3$, the effective buoyant force $F_b$ is:</p>
+      $$F_b = \rho_w \cdot g \cdot V_{\text{eff}} = 14.91\text{ kN} \quad (\approx 1520.3\text{ kg})$$
+
+      <p>The safety factor against this limit is calculated as:</p>
+      $$\text{FoS} = \frac{F_b}{W} = \frac{1520.3}{780.14} = 1.95 > 1$$
+
+      <blockquote>
+        "Operating at a static safety factor of $1.95$, the system submerges only $\approx 41\%$ of its total pipe volume under full operational dead weight, providing ample margin against unexpected hydrodynamic wave action."
+      </blockquote>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Subsystem Component</th>
+              <th>Quantity / Dimension</th>
+              <th>Net Mass (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>HDPE Pipe Pontoon Floats</td><td>$3\text{ pipes } (\varnothing 355\text{ mm}, L = 6.4\text{ m})$</td><td>$286.08\text{ kg}$</td></tr>
+            <tr><td>Galvanized Steel Frame</td><td>GI Box-Bar Framework</td><td>$297.46\text{ kg}$</td></tr>
+            <tr><td>PV Solar Modules</td><td>$6\text{ units} \times 28.6\text{ kg}$ each</td><td>$171.60\text{ kg}$</td></tr>
+            <tr><td>Fasteners, Clamps & Hardware</td><td>Split collars, brackets, elastomer gaskets</td><td>$25.00\text{ kg}$</td></tr>
+            <tr style="font-weight: 700; background: #FAFBFB;">
+              <td>Total System Mass</td>
+              <td>—</td>
+              <td>$780.14\text{ kg}$</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Figure 6 Implemented System -->
+      <figure>
+        <div class="figure-container">
+          <!-- REPLACE WITH: <img src="images/fig6-implemented-plant.png" alt="Implemented floating system"> -->
+          <img src="images/fig6.jpeg" alt="Implemented floating system">
+        <figcaption><strong>Figure 6.</strong> Fully fabricated, assembled, and deployed 3.4 kW floating photovoltaic system.</figcaption>
+      </figure>
+    </section>
+
+    <!-- Discussion & Operations -->
+    <section>
+      <h2>Operational Insights & Thermal Dynamics</h2>
+      <p>Data from water-based PV literature indicates that ambient microclimates over inland water bodies reduce cell operating temperatures by <strong>$3^\circ\text{C}$ to $10^\circ\text{C}$</strong>. Given crystalline silicon's typical temperature coefficient $\gamma \approx -0.3\% \text{ to } -0.4\%/^\circ\text{C}$, the first-order efficiency boost is governed by:</p>
+      
+      $$\frac{\Delta P}{P} \approx |\gamma| \Delta T$$
+      
+      <p>This cooling delivers an immediate <strong>$1.0\%$ to $3.5\%$ electrical power boost</strong> compared to land-mounted counterparts.</p>
+      <p>However, long-term deployment demands active maintenance protocols. Regional droughts reduce pond water volume and raise convective surface temperatures, while bird droppings and organic debris create hotspot risks. Regular rinsing schedules, clamp re-torquing, and periodic cable inspections remain vital to preserving operational lifespans.</p>
+    </section>
+
+    <!-- Hierarchical Team & Research Lineage Section -->
+    <section class="team-section">
+      <h2 style="margin-top:0; border:none; padding-bottom:0;">Project Team & Research Lineage</h2>
+      <p style="font-size: 14px; color: var(--color-text-muted); margin-bottom: 24px;">Acknowledging the academic supervisors, pioneering predecessor batches, and the active design and construction crew that brought this project to life.</p>
+
+      <!-- 1. Academic & Project Supervisors -->
+      <h3>Academic Supervisors & Mentors</h3>
+      <div class="avatar-grid" style="grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));">
+        <div class="member-card">
+          <img src="images/crew/kopisankar.jpg" alt="Eng. N. Kopisankar" class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Eng. N. Kopisankar</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/mukunthan.jpg" alt="Dr. T. Mukunthan" class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Dr. T. Mukunthan</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/atpu.jpg" alt="Senior Professor A. Atputharajah" class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Senior Professor A. Atputharajah</div>
+        </div>
+      </div>
+
+      <!-- 2. Predecessor Batch (E18) -->
+      <h3>Predecessor Research Pioneers (E18 Batch)</h3>
+      <div class="avatar-grid" style="grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));">
+        <div class="member-card">
+          <img src="images/crew/chamath.jpeg" alt="Eng. Chamath Perera" class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Eng. Chamath Perera</div>
+        </div>
+      </div>
+
+      <!-- 3. Current Implementation Crew -->
+      <h3>Active Implementation & Fabrication Crew</h3>
+      
+      <!-- Project Leads -->
+      <p style="font-size: 13px; font-weight: 700; color: #333; margin: 12px 0 8px 0;">Project Leads</p>
+      <div class="avatar-grid" style="grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));">
+        <div class="member-card" style="border: 2px solid var(--color-accent-blue);">
+          <img src="images/crew/renuja.jpeg" alt="Perera W.T.R.T." class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Perera W.T.R.T.</div>
+        </div>
+        <div class="member-card" style="border: 2px solid var(--color-accent-blue);">
+          <img src="images/crew/thanuja.jpeg" alt="Sachinthana R.A.T.C." class="member-photo" style="width: 105px; height: 105px;">
+          <div class="member-name">Sachinthana R.A.T.C.</div>
+        </div>
+      </div>
+
+      <!-- E23 Batch Members -->
+      <p style="font-size: 13px; font-weight: 700; color: #333; margin: 16px 0 8px 0;">E23 Engineering Support Crew</p>
+      <div class="avatar-grid" style="grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));">
+        <div class="member-card">
+          <img src="images/crew/suhu.jpeg" alt="Hussain S.M.S." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Hussain S.M.S.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/dehan.jpeg" alt="Rajanayaka R.M.H.G.D.C.B." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Rajanayaka R.M.H.G.D.C.B.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/tharu.jpeg" alt="Kariyawasam K.S.T.T.D." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Kariyawasam K.S.T.T.D.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/hiru.jpeg" alt="Bandara W.N.P.H.M." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Bandara W.N.P.H.M.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/naritha.jpeg" alt="De Silva L.H.L.N." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">De Silva L.H.L.N.</div>
+        </div>
+      </div>
+
+      <!-- E25 Batch Members -->
+      <p style="font-size: 13px; font-weight: 700; color: #333; margin: 16px 0 8px 0;">E25 Junior Engineering Crew</p>
+      <div class="avatar-grid" style="grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));">
+        <div class="member-card">
+          <img src="images/crew/pamira.jpeg" alt="Gunasinghe P.S." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Gunasinghe P.S.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/kariya.jpeg" alt="Kariyawasam K.S.T.S.P.S." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Kariyawasam K.S.T.S.P.S.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/banda.jpeg" alt="Bandara H.G.Y.M." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Bandara H.G.Y.M.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/thasanjith.png" alt="Thasanjith M.W.N." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Thasanjith M.W.N.</div>
+        </div>
+        <div class="member-card">
+          <img src="images/crew/shara.jpeg" alt="Sharanath K.A.B.H." class="member-photo" style="width: 100px; height: 100px;">
+          <div class="member-name">Sharanath K.A.B.H.</div>
+        </div>
+      </div>
+    </section>
+    <!-- References -->
+    <section>
+      <h2>References</h2>
+      <ol class="references-list">
+        <li>United Nations General Assembly, "Global indicator framework for the Sustainable Development Goals and targets of the 2030 Agenda for Sustainable Development," UN Statistical Commission, 2020.</li>
+        <li>T. T. E. Vo, H. Ko, J. Huh, and N. Park, "Overview of possibilities of solar floating photovoltaic systems in the offshore industry," <em>Energies</em>, vol. 14, no. 21, 2021.</li>
+        <li>R. Chowdhury, M. A. Aowal, S. M. G. Mostafa, and M. A. Rahman, "Floating solar photovoltaic system: An overview and their feasibility at Kaptai in Rangamati," in <em>Proc. IEEE IPRECON</em>, 2020.</li>
+        <li>A. Goswami and P. K. Sadhu, "Degradation analysis and the impacts on feasibility study of floating solar photovoltaic systems," <em>Sustain. Energy Grids Netw.</em>, vol. 26, 2021.</li>
+        <li>M. M. Shah, "Improved method for calculating evaporation from indoor water pools," <em>Energy Build.</em>, vol. 49, pp. 306–309, 2012.</li>
+        <li>Technical Report, "Report on the operations of the first floating solar pilot plant in Sri Lanka installed at the Faculty of Engineering, University of Jaffna," 2021.</li>
+        <li>K. Q. Nguyen et al., "Long-term testing methods for HDPE pipe — Advantages and disadvantages: A review," <em>Eng. Fract. Mech.</em>, 2021.</li>
+        <li>M. Ikhennicheu et al., "Analytical method for loads determination on floating solar farms in three typical environments," <em>Sol. Energy</em>, vol. 219, 2021.</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2026 Department of Electrical and Electronic Engineering, Faculty of Engineering, University of Jaffna.</p>
+  </footer>
+
+  <!-- Reading Progress Script -->
+  <script>
+    window.addEventListener('scroll', () => {
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = (winScroll / height) * 100;
+      document.getElementById('progress-bar').style.width = scrolled + '%';
+    });
+  </script>
+</body>
+</html>
